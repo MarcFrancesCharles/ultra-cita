@@ -1,13 +1,15 @@
-import { Stack } from 'expo-router';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { Session } from '@supabase/supabase-js';
-// @ts-ignore
+// @ts-ignore: side-effect import for global CSS
 import '../../global.css';
 
 export default function RootLayout() {
   const [session, setSession] = useState<Session | null>(null);
   const [initialized, setInitialized] = useState(false);
+  const segments: string[] = useSegments() ?? [];
+  const router = useRouter();
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -15,17 +17,33 @@ export default function RootLayout() {
       setInitialized(true);
     });
 
-    supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
     });
+
+    return () => {
+      authListener.subscription.unsubscribe();
+    };
   }, []);
 
-  // Evita el parpadeo blanco mientras Supabase comprueba la sesión en el almacenamiento local
-  if (!initialized) return null;
+  useEffect(() => {
+    if (!initialized) return;
+
+    // Protegemos la validación por si segments aún no ha cargado
+    const inAuthGroup = !segments || segments.length === 0 || segments[0] === 'register';
+
+    if (session && inAuthGroup) {
+      router.replace('/hub');
+    } else if (!session && !inAuthGroup) {
+      router.replace('/');
+    }
+  }, [session, initialized, segments]);
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="index" />
+      <Stack.Screen name="register" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="hub" />
     </Stack>
   );
 }

@@ -2,6 +2,7 @@
   "expo": {
     "name": "ultra-cita",
     "slug": "ultra-cita",
+    "scheme": "ultracita",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",

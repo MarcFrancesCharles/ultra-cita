@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, Alert, KeyboardAvoidingView, Platform } from 'react-native';
+import { Link } from 'expo-router';
 import { supabase } from '../lib/supabase';
 
 export default function LoginScreen() {
@@ -7,87 +8,71 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
-  async function signInWithEmail() {
+  async function handleLogin() {
+    if (!email || !password) {
+      Alert.alert('Aviso', 'Por favor, rellena todos los campos.');
+      return;
+    }
+
     setLoading(true);
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) Alert.alert('Error al iniciar sesión', error.message);
-    setLoading(false);
-  }
-
-  async function signUpWithEmail() {
-    setLoading(true);
-    const { data, error } = await supabase.auth.signUp({ email, password });
 
     if (error) {
-      Alert.alert('Error de registro', error.message);
-    } else {
-      // Por defecto registramos a todos como clientes. Más adelante haremos el flujo de barberos.
-      if (data.user) {
-        await supabase.from('users').insert([
-          { id: data.user.id, email: data.user.email, role: 'client' }
-        ]);
-      }
-      Alert.alert('¡Registro Exitoso!', 'Ya puedes iniciar sesión.');
+      Alert.alert('Error de acceso', 'El correo o la contraseña son incorrectos.');
     }
     setLoading(false);
   }
 
   return (
-    <View className="flex-1 bg-uc-bg justify-center px-6">
-      <View className="items-center mb-12">
-        <Text className="text-4xl font-bold text-white tracking-widest">
-          ULTRA <Text className="text-uc-gold">CITA</Text>
-        </Text>
-        <Text className="text-uc-muted mt-2 text-base">Tu estilo. Tu momento.</Text>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} className="flex-1 bg-uc-bg px-8 justify-center">
+      <View className="mb-12">
+        <Text className="text-4xl font-black text-uc-gold text-center tracking-widest mb-2">ULTRA CITA</Text>
+        <Text className="text-uc-muted text-center text-lg">Tu estilo. Tu momento.</Text>
       </View>
 
-      <View className="space-y-4">
+      <View className="space-y-5">
         <View>
-          <Text className="text-uc-muted mb-2 ml-1">Correo electrónico</Text>
+          <Text className="text-uc-muted font-medium mb-1.5 ml-1">Correo electrónico</Text>
           <TextInput
-            className="bg-uc-card text-white px-4 py-4 rounded-xl border border-gray-800"
-            placeholder="correo@ejemplo.com"
+            className="bg-uc-card text-uc-text px-5 py-4 rounded-2xl border border-[#2A2A2A] focus:border-uc-gold"
+            placeholder="ejemplo@correo.com"
             placeholderTextColor="#555555"
-            onChangeText={setEmail}
-            value={email}
             autoCapitalize="none"
             keyboardType="email-address"
+            value={email}
+            onChangeText={setEmail}
           />
         </View>
-        
-        <View className="mt-4">
-          <Text className="text-uc-muted mb-2 ml-1">Contraseña</Text>
+
+        <View>
+          <Text className="text-uc-muted font-medium mb-1.5 ml-1">Contraseña</Text>
           <TextInput
-            className="bg-uc-card text-white px-4 py-4 rounded-xl border border-gray-800"
+            className="bg-uc-card text-uc-text px-5 py-4 rounded-2xl border border-[#2A2A2A] focus:border-uc-gold"
             placeholder="••••••••"
             placeholderTextColor="#555555"
             secureTextEntry
-            onChangeText={setPassword}
             value={password}
-            autoCapitalize="none"
+            onChangeText={setPassword}
           />
         </View>
 
         <TouchableOpacity 
-          className="bg-uc-gold py-4 rounded-xl items-center mt-8"
+          className={`bg-uc-gold py-4 rounded-2xl items-center shadow-lg mt-4 ${loading ? 'opacity-70' : ''}`}
+          onPress={handleLogin}
           disabled={loading}
-          onPress={signInWithEmail}
         >
-          <Text className="text-black font-bold text-lg">
-            {loading ? 'Cargando...' : 'Iniciar Sesión'}
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity 
-          className="py-4 items-center mt-2"
-          disabled={loading}
-          onPress={signUpWithEmail}
-        >
-          <Text className="text-white font-semibold">
-            ¿No tienes cuenta? <Text className="text-uc-gold">Regístrate</Text>
-          </Text>
+          <Text className="text-uc-bg font-bold text-lg">{loading ? 'Verificando...' : 'Iniciar Sesión'}</Text>
         </TouchableOpacity>
       </View>
-    </View>
+
+      <View className="mt-10 flex-row justify-center">
+        <Text className="text-uc-muted text-base">¿No tienes cuenta? </Text>
+        <Link href="/register" asChild>
+          <TouchableOpacity>
+            <Text className="text-uc-gold font-bold text-base">Regístrate</Text>
+          </TouchableOpacity>
+        </Link>
+      </View>
+    </KeyboardAvoidingView>
   );
 }
